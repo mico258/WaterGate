@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/watergate-icon.svg" width="128" alt="WaterGate icon: a gate with water flowing through it and a Rust crab">
+</p>
+
 # WaterGate
 
 An OpenAI-compatible reverse proxy in Rust (`axum` + `tokio`) that sits in front of LLM providers, with dual-layer caching, per-tenant rate limits and budgets, and circuit-breaker failover.
@@ -25,7 +29,11 @@ docker compose up --build
 
 ## Tests
 
+Integration tests need Redis and Qdrant running. `docker compose` reads the whole file, so set `POSTGRES_PASSWORD` first even though only Redis and Qdrant are started:
+
 ```bash
+export POSTGRES_PASSWORD=<choose-a-local-password>
+docker compose up -d redis qdrant
 cargo test
 ```
 

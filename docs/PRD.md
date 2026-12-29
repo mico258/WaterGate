@@ -21,7 +21,7 @@ A high-throughput, low-memory, OpenAI-compatible reverse proxy written in **Rust
 | :--- | :--- | :--- |
 | **Proxy Runtime** | **Rust** (`axum`, `tokio`, `tower-http`, `reqwest`) | Zero-GC, predictable memory footprint (~30–65MB under load vs. >350MB in Python) and sub-millisecond forwarding overhead. |
 | **L1 Cache & Rate Limiter** | **Redis / Valkey** (`deadpool-redis`) | Atomic Lua-script token-bucket rate limiting and ~1ms exact-match response caching. |
-| **L2 Semantic Cache** | **Qdrant** (`qdrant-client`) | Sub-10ms HNSW vector search with strict payload filtering (`tenant_id`, `model`, `temperature`). |
+| **L2 Semantic Cache** | **Qdrant** (`qdrant-client`) | Sub-10ms HNSW vector search with strict payload filtering (`tenant_id`, `model`, `temperature`, `options_hash`). |
 | **Local Embedding Engine** | **`fastembed-rs` (ONNX Runtime)** | In-process or sidecar CPU inference with zero PyTorch dependency; supports hot-swapping models (e.g., `bge-small-en-v1.5`, `nomic-embed-text-v2`) via config. |
 | **Control Plane DB** | **PostgreSQL** (`sqlx`) | Compile-time checked SQL for virtual API keys, tenant budgets, routing policies, and async usage audit logs. |
 | **Observability** | **Prometheus + Grafana + `tracing` (OTel)** | Structured logs and real-time p50/p95/p99 latency, cache hit rate, TTFT, and token burn metrics. |
@@ -34,8 +34,8 @@ A high-throughput, low-memory, OpenAI-compatible reverse proxy written in **Rust
 ### Functional Requirements
 1. **Unified API:** Accept standard OpenAI `POST /v1/chat/completions` payloads and translate/normalize requests and responses across OpenAI, Anthropic, and local Ollama/vLLM backends.
 2. **Dual-Layer Caching:**
-   * **L1 (Exact):** SHA-256 hash of `(tenant_id, model, temperature, messages)` checked in Redis.
-   * **L2 (Semantic):** On L1 miss (and `temperature <= 0.2`), embed the prompt locally and query Qdrant for cosine similarity `>= threshold` (configurable per tenant, default `0.92`).
+   * **L1 (Exact):** SHA-256 hash of `(tenant_id, model, temperature, messages, options)` checked in Redis, where `options` holds every other output-affecting request parameter (`tools`, `response_format`, `max_tokens`, `top_p`, `seed`, `n`, and similar).
+   * **L2 (Semantic):** On L1 miss (and `temperature <= 0.2`), embed the prompt locally and query Qdrant for cosine similarity `>= threshold` (configurable per tenant, default `0.92`), filtered by `tenant_id`, `model`, `temperature` and `options_hash`.
 3. **Tunable Local Embeddings:** Abstract embedding behind a Rust `Embedder` trait so the model name, vector dimensions (e.g., Matryoshka truncation), and similarity threshold can be changed via `config.yaml` without code changes.
 4. **Streaming (SSE) Teeing:** Proxy upstream SSE chunks to the client immediately while buffering chunks in memory; asynchronously write the assembled response to L1/L2 cache and Postgres on `[DONE]`.
 5. **Resilience:** Per-provider circuit breaker (`Closed -> Open -> Half-Open`) with configurable fallback chains on `429`, `5xx`, or upstream timeout.
@@ -132,7 +132,7 @@ To let AI coding agents (Cursor, Claude Code, Windsurf, etc.) reliably read and 
 **Progress:** `[░░░░░░░░░░] 0% (0/4)`
 * - [ ] Implement L1 Redis exact-match cache with `X-Cache-Status: HIT-L1 | HIT-L2 | MISS` response headers.
 * - [ ] Integrate `fastembed-rs` behind the `Embedder` trait with config-driven model selection.
-* - [ ] Implement L2 Qdrant semantic search with `tenant_id`, `model`, and `temperature` filters.
+* - [ ] Implement L2 Qdrant semantic search with `tenant_id`, `model`, `temperature`, and `options_hash` filters.
 * - [ ] Add integration tests verifying cache isolation across tenants and models.
 
 ### Milestone 3: SSE Streaming, Circuit Breakers & Failover
