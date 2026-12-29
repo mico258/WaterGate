@@ -29,9 +29,10 @@ docker compose up --build
 
 ## Tests
 
-Integration tests need Redis and Qdrant running:
+Integration tests need Redis and Qdrant running. `docker compose` reads the whole file, so set `POSTGRES_PASSWORD` first even though only Redis and Qdrant are started:
 
 ```bash
+export POSTGRES_PASSWORD=<choose-a-local-password>
 docker compose up -d redis qdrant
 cargo test
 ```
