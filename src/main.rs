@@ -1,9 +1,12 @@
-use std::{env, path::PathBuf};
+use std::{env, path::PathBuf, time::Duration};
 
+use anyhow::Context;
+use sqlx::postgres::PgPoolOptions;
 use tokio::{net::TcpListener, signal};
 use tracing_subscriber::EnvFilter;
 use watergate::{
     api,
+    budget::{spawn_periodic_sync, BudgetTracker},
     cache::{
         exact::check_redis_available,
         semantic::{SemanticCache, DEFAULT_TTL_SECONDS},
@@ -24,6 +27,24 @@ async fn main() -> anyhow::Result<()> {
 
     check_redis_available(&config.redis.url).await?;
     tracing::info!("redis is reachable");
+
+    let database_url = env::var(&config.database.url_env).with_context(|| {
+        format!(
+            "environment variable {} is not set",
+            config.database.url_env
+        )
+    })?;
+    let pool = PgPoolOptions::new()
+        .max_connections(5)
+        .connect(&database_url)
+        .await?;
+    sqlx::migrate!("./migrations").run(&pool).await?;
+    tracing::info!("postgres is reachable and migrations are applied");
+
+    let budget = BudgetTracker::connect(&config.redis.url).await?;
+    budget.sync_from_postgres(&pool).await?;
+    let _budget_sync = spawn_periodic_sync(budget.clone(), pool.clone(), Duration::from_secs(300));
+    tracing::info!("budget counters synced from postgres");
 
     let embedder = FastEmbedAdapter::new(config.embedding.model, config.embedding.threads)?;
     tracing::info!(dimensions = embedder.dimensions(), "embedding model loaded");

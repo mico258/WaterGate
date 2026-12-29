@@ -9,6 +9,7 @@ pub struct Config {
     pub embedding: EmbeddingConfig,
     pub semantic_cache: SemanticCacheConfig,
     pub redis: RedisConfig,
+    pub database: DatabaseConfig,
 }
 
 #[derive(Debug, Deserialize)]
@@ -28,6 +29,11 @@ pub enum ModelName {
     BgeSmallEnV15,
     #[serde(rename = "nomic-embed-text-v1.5")]
     NomicEmbedTextV15,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct DatabaseConfig {
+    pub url_env: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -53,7 +59,7 @@ impl Config {
 mod tests {
     use super::*;
 
-    const FULL_CONFIG: &str = "server:\n  bind: 127.0.0.1:8080\nembedding:\n  model: bge-small-en-v1.5\n  threads: 2\nsemantic_cache:\n  qdrant_url: http://127.0.0.1:6334\n  collection: watergate_semantic\nredis:\n  url: redis://127.0.0.1:6379\n";
+    const FULL_CONFIG: &str = "server:\n  bind: 127.0.0.1:8080\nembedding:\n  model: bge-small-en-v1.5\n  threads: 2\nsemantic_cache:\n  qdrant_url: http://127.0.0.1:6334\n  collection: watergate_semantic\nredis:\n  url: redis://127.0.0.1:6379\ndatabase:\n  url_env: DATABASE_URL\n";
 
     #[test]
     fn parses_full_config() {
@@ -64,6 +70,7 @@ mod tests {
         assert_eq!(config.embedding.threads, 2);
         assert_eq!(config.semantic_cache.collection, "watergate_semantic");
         assert_eq!(config.redis.url, "redis://127.0.0.1:6379");
+        assert_eq!(config.database.url_env, "DATABASE_URL");
     }
 
     #[test]

@@ -29,14 +29,15 @@ docker compose up --build
 
 ## Tests
 
-Integration tests need Redis and Qdrant running. `docker compose` reads the whole file, so set `POSTGRES_PASSWORD` first even though only Redis and Qdrant are started:
+Integration tests need Postgres, Redis and Qdrant running. `docker compose` reads the whole file, so set `POSTGRES_PASSWORD` first even though only Redis and Qdrant are started:
 
 ```bash
 export POSTGRES_PASSWORD=<choose-a-local-password>
-docker compose up -d redis qdrant
+docker compose up -d postgres redis qdrant
+export DATABASE_URL=postgres://gateway:${POSTGRES_PASSWORD}@127.0.0.1:5432/gateway
 cargo test
 ```
 
 ## Configuration
 
-The gateway reads its config file from the path in `GATEWAY_CONFIG` (default `config.yaml`). Start from [config.example.yaml](config.example.yaml). Secrets such as provider API keys must come from environment variables or a secrets manager, never from the config file.
+The gateway reads its config file from the path in `GATEWAY_CONFIG` (default `config.yaml`). Start from [config.example.yaml](config.example.yaml). The Postgres connection string is read from the environment variable named in `database.url_env` (default `DATABASE_URL`). Secrets such as provider API keys must come from environment variables or a secrets manager, never from the config file.
