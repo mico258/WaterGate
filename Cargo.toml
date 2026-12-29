@@ -1,0 +1,23 @@
+[package]
+name = "watergate"
+version = "0.1.0"
+edition = "2021"
+description = "OpenAI-compatible LLM gateway with dual-layer caching, rate limiting and provider failover"
+license = "MIT"
+
+[dependencies]
+anyhow = "1"
+axum = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_yaml_ng = "0.10"
+tokio = { version = "1", features = ["full"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
