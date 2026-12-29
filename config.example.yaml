@@ -8,3 +8,5 @@ semantic_cache:
   collection: watergate_semantic
 redis:
   url: redis://127.0.0.1:6379
+database:
+  url_env: DATABASE_URL
