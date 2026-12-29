@@ -253,3 +253,19 @@ async fn delete_collection(collection: &str) {
         .await
         .expect("test collection is removed");
 }
+
+#[tokio::test]
+async fn ensure_collection_rejects_a_dimension_mismatch() {
+    let collection = collection_name("dimension_mismatch");
+    let cache = SemanticCache::new(&qdrant_url(), &collection, DEFAULT_TTL_SECONDS)
+        .expect("qdrant url is valid");
+    cache
+        .ensure_collection(3)
+        .await
+        .expect("qdrant is reachable; run `docker compose up -d qdrant`");
+
+    let mismatch = cache.ensure_collection(4).await;
+
+    assert!(mismatch.is_err());
+    delete_collection(&collection).await;
+}

@@ -2,9 +2,9 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use qdrant_client::{
     qdrant::{
-        CollectionStatus, Condition, CreateCollectionBuilder, CreateFieldIndexCollectionBuilder,
-        Distance, FieldType, Filter, PointStruct, QueryPointsBuilder, Range, UpsertPointsBuilder,
-        VectorParamsBuilder,
+        vectors_config, CollectionStatus, Condition, CreateCollectionBuilder,
+        CreateFieldIndexCollectionBuilder, Distance, FieldType, Filter, PointStruct,
+        QueryPointsBuilder, Range, UpsertPointsBuilder, VectorParamsBuilder,
     },
     Payload, Qdrant,
 };
@@ -60,7 +60,28 @@ impl SemanticCache {
             }
         }
         self.wait_until_ready().await?;
+        self.check_dimensions(dimensions).await?;
         self.create_payload_indexes().await
+    }
+
+    async fn check_dimensions(&self, dimensions: u64) -> anyhow::Result<()> {
+        let info = self
+            .setup_client
+            .collection_info(self.collection.clone())
+            .await?;
+        let existing = info
+            .result
+            .and_then(|result| result.config)
+            .and_then(|config| config.params)
+            .and_then(|params| params.vectors_config)
+            .and_then(|vectors| vectors.config);
+        match existing {
+            Some(vectors_config::Config::Params(params)) if params.size == dimensions => Ok(()),
+            _ => anyhow::bail!(
+                "collection {} does not store {dimensions}-dimensional vectors; use a new collection name or re-create it",
+                self.collection
+            ),
+        }
     }
 
     async fn collection_exists(&self) -> anyhow::Result<bool> {

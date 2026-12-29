@@ -66,6 +66,14 @@ pub struct ExactCache {
     ttl_seconds: u64,
 }
 
+pub async fn check_redis_available(url: &str) -> anyhow::Result<()> {
+    let client = redis::Client::open(url)?;
+    let mut connection = client.get_multiplexed_async_connection().await?;
+    let reply: String = redis::cmd("PING").query_async(&mut connection).await?;
+    anyhow::ensure!(reply == "PONG", "redis answered PING with {reply}");
+    Ok(())
+}
+
 impl ExactCache {
     pub fn connect(url: &str, ttl_seconds: u64) -> anyhow::Result<Self> {
         let config = ConnectionManagerConfig::new()
