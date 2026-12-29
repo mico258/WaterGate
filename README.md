@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/watergate-icon.svg" width="128" alt="WaterGate icon: a gate with water flowing through it">
+  <img src="docs/assets/watergate-icon.svg" width="128" alt="WaterGate icon: a gate with water flowing through it and a Rust crab">
 </p>
 
 # WaterGate
