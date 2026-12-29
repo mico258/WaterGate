@@ -1,3 +1,5 @@
+use std::time::{SystemTime, UNIX_EPOCH};
+
 use qdrant_client::{
     qdrant::{
         Condition, CreateCollectionBuilder, Distance, Filter, PointStruct, QueryPointsBuilder,
@@ -9,16 +11,20 @@ use serde_json::json;
 
 use super::exact::Prompt;
 
+pub const DEFAULT_TTL_SECONDS: u64 = 3600;
+
 pub struct SemanticCache {
     client: Qdrant,
     collection: String,
+    ttl_seconds: u64,
 }
 
 impl SemanticCache {
-    pub fn new(url: &str, collection: impl Into<String>) -> anyhow::Result<Self> {
+    pub fn new(url: &str, collection: impl Into<String>, ttl_seconds: u64) -> anyhow::Result<Self> {
         Ok(Self {
             client: Qdrant::from_url(url).build()?,
             collection: collection.into(),
+            ttl_seconds,
         })
     }
 
@@ -43,6 +49,7 @@ impl SemanticCache {
             "model": prompt.model,
             "temperature": prompt.temperature,
             "response": response,
+            "expires_at": unix_now() + self.ttl_seconds,
         }))?;
         let point = PointStruct::new(prompt.point_id(), vector, payload);
         let upsert = UpsertPointsBuilder::new(&self.collection, vec![point]).wait(true);
@@ -67,6 +74,13 @@ impl SemanticCache {
                     ..Default::default()
                 },
             ),
+            Condition::range(
+                "expires_at",
+                Range {
+                    gt: Some(unix_now() as f64),
+                    ..Default::default()
+                },
+            ),
         ]);
         let query = QueryPointsBuilder::new(&self.collection)
             .query(vector)
@@ -81,4 +95,11 @@ impl SemanticCache {
             .next()
             .and_then(|point| point.payload.get("response")?.as_str().cloned()))
     }
+}
+
+fn unix_now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("system clock is after the Unix epoch")
+        .as_secs()
 }

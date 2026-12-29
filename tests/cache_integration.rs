@@ -4,7 +4,7 @@ use qdrant_client::Qdrant;
 use serde_json::{json, Value};
 use watergate::cache::{
     exact::{ExactCache, Prompt},
-    semantic::SemanticCache,
+    semantic::{SemanticCache, DEFAULT_TTL_SECONDS},
 };
 
 fn redis_url() -> String {
@@ -80,7 +80,8 @@ async fn l1_isolates_tenant_model_and_temperature() {
 #[tokio::test]
 async fn l2_returns_similar_prompt_only_within_scope() {
     let collection = format!("watergate_test_{}", unique_suffix());
-    let cache = SemanticCache::new(&qdrant_url(), &collection).expect("qdrant url is valid");
+    let cache = SemanticCache::new(&qdrant_url(), &collection, DEFAULT_TTL_SECONDS)
+        .expect("qdrant url is valid");
     cache
         .ensure_collection(3)
         .await
@@ -131,6 +132,43 @@ async fn l2_returns_similar_prompt_only_within_scope() {
                 similar,
                 0.9
             )
+            .await
+            .unwrap(),
+        None
+    );
+
+    Qdrant::from_url(&qdrant_url())
+        .build()
+        .expect("qdrant url is valid")
+        .delete_collection(&collection)
+        .await
+        .expect("test collection is removed");
+}
+
+#[tokio::test]
+async fn l2_ignores_entries_past_their_ttl() {
+    let collection = format!("watergate_test_{}", unique_suffix());
+    let writer = SemanticCache::new(&qdrant_url(), &collection, 0).expect("qdrant url is valid");
+    writer
+        .ensure_collection(3)
+        .await
+        .expect("qdrant is reachable; run `docker compose up -d qdrant`");
+
+    let messages = probe_messages();
+    let prompt = Prompt {
+        tenant_id: "tenant-a",
+        model: "model-a",
+        temperature: 0.0,
+        messages: &messages,
+    };
+    writer
+        .insert(&prompt, vec![1.0, 0.0, 0.0], "expired-answer")
+        .await
+        .expect("qdrant accepts the point");
+
+    assert_eq!(
+        writer
+            .search(&prompt, vec![1.0, 0.0, 0.0], 0.9)
             .await
             .unwrap(),
         None
