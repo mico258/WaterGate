@@ -1,2 +1,10 @@
 server:
   bind: 0.0.0.0:8080
+embedding:
+  model: bge-small-en-v1.5
+  threads: 2
+semantic_cache:
+  qdrant_url: http://127.0.0.1:6334
+  collection: watergate_semantic
+redis:
+  url: redis://127.0.0.1:6379

@@ -22,7 +22,7 @@ A high-throughput, low-memory, OpenAI-compatible reverse proxy written in **Rust
 | **Proxy Runtime** | **Rust** (`axum`, `tokio`, `tower-http`, `reqwest`) | Zero-GC, predictable memory footprint (~30–65MB under load vs. >350MB in Python) and sub-millisecond forwarding overhead. |
 | **L1 Cache & Rate Limiter** | **Redis / Valkey** (`deadpool-redis`) | Atomic Lua-script token-bucket rate limiting and ~1ms exact-match response caching. |
 | **L2 Semantic Cache** | **Qdrant** (`qdrant-client`) | Sub-10ms HNSW vector search with strict payload filtering (`tenant_id`, `model`, `temperature`, `options_hash`). |
-| **Local Embedding Engine** | **`fastembed-rs` (ONNX Runtime)** | In-process or sidecar CPU inference with zero PyTorch dependency; supports hot-swapping models (e.g., `bge-small-en-v1.5`, `nomic-embed-text-v2`) via config. |
+| **Local Embedding Engine** | **`fastembed-rs` (ONNX Runtime)** | In-process or sidecar CPU inference with zero PyTorch dependency; supports hot-swapping models (e.g., `bge-small-en-v1.5`, `nomic-embed-text-v1.5`) via config. |
 | **Control Plane DB** | **PostgreSQL** (`sqlx`) | Compile-time checked SQL for virtual API keys, tenant budgets, routing policies, and async usage audit logs. |
 | **Observability** | **Prometheus + Grafana + `tracing` (OTel)** | Structured logs and real-time p50/p95/p99 latency, cache hit rate, TTFT, and token burn metrics. |
 | **Load Testing** | **k6** | Scriptable concurrency tests to validate RPS, memory ceiling, and failover behavior. |
@@ -81,7 +81,7 @@ To let AI coding agents (Cursor, Claude Code, Windsurf, etc.) reliably read and 
 ### ADR-003: Tunable Local Embedding Model (`fastembed-rs` / ONNX)
 <!-- AGENT_STATUS: id=ADR-003 status=NOT_STARTED done=0 total=4 pct=0% -->
 **Progress:** `[░░░░░░░░░░] 0% (0/4)`
-* **Decision:** Run a local ONNX embedding model behind a Rust `Embedder` trait so models (e.g., `bge-small-en-v1.5`, `nomic-embed-text-v2`), thread counts, and similarity thresholds can be tuned or swapped via config without code changes.
+* **Decision:** Run a local ONNX embedding model behind a Rust `Embedder` trait so models (e.g., `bge-small-en-v1.5`, `nomic-embed-text-v1.5`), thread counts, and similarity thresholds can be tuned or swapped via config without code changes.
 * **Tasks:**
   - [ ] Write `docs/adr/003-local-embeddings.md` comparing local ONNX vs. external API embeddings.
   - [ ] Define `Embedder` trait and implement `FastEmbedAdapter` with configurable model + CPU threads.

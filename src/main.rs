@@ -1,9 +1,16 @@
 use std::{env, path::PathBuf};
 
-use watergate::{api, config};
-
 use tokio::{net::TcpListener, signal};
 use tracing_subscriber::EnvFilter;
+use watergate::{
+    api,
+    cache::{
+        exact::check_redis_available,
+        semantic::{SemanticCache, DEFAULT_TTL_SECONDS},
+    },
+    config::Config,
+    embedding::{Embedder, FastEmbedAdapter},
+};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -13,7 +20,23 @@ async fn main() -> anyhow::Result<()> {
 
     let config_path =
         PathBuf::from(env::var("GATEWAY_CONFIG").unwrap_or_else(|_| "config.yaml".into()));
-    let config = config::Config::load(&config_path)?;
+    let config = Config::load(&config_path)?;
+
+    check_redis_available(&config.redis.url).await?;
+    tracing::info!("redis is reachable");
+
+    let embedder = FastEmbedAdapter::new(config.embedding.model, config.embedding.threads)?;
+    tracing::info!(dimensions = embedder.dimensions(), "embedding model loaded");
+
+    let semantic = SemanticCache::new(
+        &config.semantic_cache.qdrant_url,
+        &config.semantic_cache.collection,
+        DEFAULT_TTL_SECONDS,
+    )?;
+    semantic
+        .ensure_collection(embedder.dimensions() as u64)
+        .await?;
+    tracing::info!(collection = %config.semantic_cache.collection, "qdrant collection ready");
 
     let listener = TcpListener::bind(&config.server.bind).await?;
     tracing::info!(addr = %config.server.bind, "gateway listening");
