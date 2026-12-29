@@ -1,7 +1,6 @@
-mod api;
-mod config;
-
 use std::{env, path::PathBuf};
+
+use watergate::{api, config};
 
 use tokio::{net::TcpListener, signal};
 use tracing_subscriber::EnvFilter;

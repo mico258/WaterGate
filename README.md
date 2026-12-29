@@ -25,7 +25,10 @@ docker compose up --build
 
 ## Tests
 
+Integration tests need Redis and Qdrant running:
+
 ```bash
+docker compose up -d redis qdrant
 cargo test
 ```
 
