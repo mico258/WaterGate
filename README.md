@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/watergate-icon.svg" width="128" alt="WaterGate icon: a gate with water flowing through it">
+</p>
+
 # WaterGate
 
 An OpenAI-compatible reverse proxy in Rust (`axum` + `tokio`) that sits in front of LLM providers, with dual-layer caching, per-tenant rate limits and budgets, and circuit-breaker failover.

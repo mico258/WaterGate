@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="WaterGate icon">
+  <rect width="256" height="256" rx="56" fill="#0B3C5D"/>
+  <path d="M128 18C128 18 96 54 96 76a32 32 0 0 0 64 0C160 54 128 18 128 18Z" fill="#38BDF8"/>
+  <rect x="72" y="92" width="16" height="108" rx="8" fill="#E2E8F0"/>
+  <rect x="168" y="92" width="16" height="108" rx="8" fill="#E2E8F0"/>
+  <rect x="72" y="112" width="112" height="12" rx="6" fill="#E2E8F0"/>
+  <rect x="72" y="146" width="112" height="12" rx="6" fill="#E2E8F0"/>
+  <rect x="106" y="124" width="8" height="46" rx="4" fill="#E2E8F0"/>
+  <rect x="124" y="124" width="8" height="46" rx="4" fill="#E2E8F0"/>
+  <rect x="142" y="124" width="8" height="46" rx="4" fill="#E2E8F0"/>
+  <path d="M0 186Q32 170 64 186T128 186T192 186T256 186V256H0Z" fill="#0EA5E9"/>
+  <path d="M0 210Q32 194 64 210T128 210T192 210T256 210V256H0Z" fill="#38BDF8"/>
+</svg>
