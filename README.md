@@ -6,7 +6,7 @@
 
 An OpenAI-compatible reverse proxy in Rust (`axum` + `tokio`) that sits in front of LLM providers, with dual-layer caching, per-tenant rate limits and budgets, and circuit-breaker failover.
 
-The full product requirements live in [docs/PRD.md](docs/PRD.md). Progress against the milestones is tracked in [PROGRESS.md](PROGRESS.md).
+The full product requirements live in [docs/PRD.md](docs/PRD.md).
 
 ## Status
 
